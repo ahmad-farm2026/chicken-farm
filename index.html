@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>مزرعة الدجاج</title>
+<script src="https://telegram.org"></script>
+<style>
+body{font-family:sans-serif;background:#0b132b;color:#fff;margin:0;padding:15px;text-align:center}
+.top{display:flex;justify-content:space-between;background:#1c2541;padding:12px;border-radius:12px;margin-bottom:15px}
+.bal{background:#06d6a0;color:#000;font-weight:bold;padding:5px 12px;border-radius:8px;font-size:18px}
+.card{background:#1d3557;border-radius:16px;padding:20px;margin-bottom:15px}
+.egg{font-size:36px;font-weight:bold;color:#ffd166;margin:10px 0}
+button{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:8px}
+.ad{background:#fcbf49;color:#000}
+.upg{background:#3a86ff;color:#fff}
+.wth{background:#06d6a0;color:#000}
+.box{background:#1c2541;padding:15px;border-radius:12px;margin-bottom:15px;text-align:right}
+input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #3a506b;background:#0b132b;color:#fff;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="bal">$<span id="usd">0.000</span></div>
+  <div><div id="uname">مزارع</div><div>ID: <span id="uid">---</span></div></div>
+</div>
+
+<div class="card">
+  <div id="chk" style="font-size:75px;cursor:pointer">🐔</div>
+  <div class="egg"><span id="eggs">0</span> 🥚</div>
+  <div style="font-size:13px">كل 100,000 بيضة = $1 | الإعلانات: <span id="ads">0</span></div>
+</div>
+
+<button class="ad" id="adBtn">📺 شاهد إعلان واربح +200 بيضة</button>
+
+<div class="box">
+  <div>⚡ تطوير المزرعة (مستوى <span id="lvl">1</span>)</div>
+  <button class="upg" id="upgBtn">تطوير (<span id="cost">1000</span> بيضة)</button>
+</div>
+
+<div class="box">
+  <div>💸 سحب شام كاش (الحد الأدنى $1)</div>
+  <input type="text" id="acc" placeholder="رقم حساب شام كاش...">
+  <button class="wth" id="wthBtn">طلب سحب عبر شام كاش</button>
+</div>
+
+<script>
+const TOKEN = "9202384111:AAGqI7tR6eSBCqvHywTRluYjrAPFP21wPt4";
+const ADMIN = "7704386256";
+
+let uid = "1001", uname = "مزارع";
+if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+  window.Telegram.WebApp.expand();
+  uid = window.Telegram.WebApp.initDataUnsafe.user.id;
+  uname = window.Telegram.WebApp.initDataUnsafe.user.first_name;
+}
+document.getElementById("uid").innerText = uid;
+document.getElementById("uname").innerText = uname;
+
+let eggs = 0, lvl = 1, ads = 0;
+try {
+  eggs = Number(localStorage.getItem("e")) || 0;
+  lvl = Number(localStorage.getItem("l")) || 1;
+  ads = Number(localStorage.getItem("a")) || 0;
+} catch(err) {}
+
+function render() {
+  document.getElementById("eggs").innerText = eggs;
+  document.getElementById("usd").innerText = (eggs / 100000).toFixed(3);
+  document.getElementById("lvl").innerText = lvl;
+  document.getElementById("ads").innerText = ads;
+  document.getElementById("cost").innerText = lvl * 1000;
+  try {
+    localStorage.setItem("e", eggs);
+    localStorage.setItem("l", lvl);
+    localStorage.setItem("a", ads);
+  } catch(err) {}
+}
+
+setInterval(function() { eggs += 1; render(); }, 3000);
+
+document.getElementById("chk").onclick = function() { eggs += 1; render(); };
+
+document.getElementById("adBtn").onclick = function() {
+  var btn = this;
+  btn.disabled = true;
+  btn.innerText = "⏳ جاري الإعلان (5 ثوانٍ)...";
+  setTimeout(function() {
+    eggs += 200 + (lvl - 1) * 25;
+    ads += 1;
+    render();
+    btn.disabled = false;
+    btn.innerText = "📺 شاهد إعلان واربح +200 بيضة";
+  }, 5000);
+};
+
+document.getElementById("upgBtn").onclick = function() {
+  var c = lvl * 1000;
+  if (eggs >= c) { eggs -= c; lvl += 1; render(); }
+  else { alert("تحتاج " + c + " بيضة للتطوير"); }
+};
+
+document.getElementById("wthBtn").onclick = function() {
+  var acc = document.getElementById("acc").value.trim();
+  if (eggs < 100000) { alert("الحد الأدنى 100,000 بيضة ($1)"); return; }
+  if (acc.length < 5) { alert("أدخل حساب شام كاش صحيح"); return; }
+  var msg = "سحب شام كاش:\nالاسم: " + uname + "\nID: " + uid + "\nالمبلغ: $" + (eggs/100000).toFixed(2) + "\nالإعلانات: " + ads + "\nالحساب: " + acc;
+  if (TOKEN !== "ضع_توكن_البوت_هنا") {
+    fetch("https://telegram.org" + TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({chat_id: ADMIN, text: msg})
+    });
+  }
+  eggs = 0; render();
+  alert("تم إرسال طلب السحب بنجاح!");
+};
+
+render();
+</script>
+</body>
+</html>
